@@ -12,6 +12,7 @@ IMPROVEMENTS
 * Missing or rejected tokens, organization allowlist denials and rate limit hits are logged as structured `security event` warnings with `component: mcp-security`, `event`, `request_id` and `client_ip` fields, plus `tool`, `organization` and `reason` when known. The client IP is logged even when `MCP_FORWARD_CLIENT_IP` is off, and the token is never logged. [666](https://github.com/hashicorp/terraform-mcp-server/pull/666)
 * HCPT and TFE calls no longer hang for minutes when the API is down. A failed call now gets 3 short retries instead of go-tfe's 30, token checks in the HTTP middleware give up after 15 seconds, and tool calls on the server are canceled after 2 minutes. Set `MCP_TOOL_CALL_TIMEOUT` to change that.
 * OTel metrics now include a `service.instance.id` label, so each server replica is reported separately.
+* Add optional MCP analytics through PostHog. Setting `MCP_POSTHOG_PROJECT_TOKEN` (or `posthog.projectToken` or `posthog.existingSecret` in the Helm chart) sends each tool call's name, duration, whether it failed, client, session, organization, optional environment, and the agent's stated reason to that PostHog project. Tool arguments, results and error messages are never sent, and nothing is sent without a token.
 
 # 1.5.0
 
