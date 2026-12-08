@@ -17,9 +17,9 @@ import (
 	officialclient "github.com/hashicorp/terraform-mcp-server/pkg/mcp-official/client"
 	"github.com/hashicorp/terraform-mcp-server/version"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/posthog/posthog-go"
-	"github.com/posthog/posthog-go/posthogmcp"
-	"github.com/posthog/posthog-go/posthogmcpsdk"
+	"github.com/posthog/posthog-go/v2"
+	"github.com/posthog/posthog-go/v2/posthogmcp"
+	"github.com/posthog/posthog-go/posthogmcpsdk/v2"
 	log "github.com/sirupsen/logrus"
 )
 
