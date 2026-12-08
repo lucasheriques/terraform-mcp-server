@@ -352,7 +352,7 @@ func TestOfficialImportPrepareAndFinishedPlan(t *testing.T) {
 	require.False(t, verify.IsError, "verify: %#v", verify.Content)
 	facts := verify.StructuredContent.(map[string]any)
 	require.Equal(t, "plan_available", facts["status"])
-	require.Equal(t, float64(1), facts["object_identity"].(map[string]any)["matched"])
+	require.Equal(t, json.Number("1"), facts["object_identity"].(map[string]any)["matched"])
 	require.NotContains(t, fmt.Sprint(verify.Content), "secret-id-sentinel")
 	require.NotContains(t, fmt.Sprint(verify.StructuredContent), "secret-id-sentinel")
 
