@@ -429,3 +429,37 @@ func TestOrgLookupReturnsPromptlyWhenAllSlotsAreBusy(t *testing.T) {
 	waitForLookup(t, analytics, "overflow-org")
 	assert.Equal(t, int32(maxOrgLookups+1), lookups.Load())
 }
+
+func TestAFullCacheMakesRoomByDroppingExpiredFailures(t *testing.T) {
+	now := time.Now()
+	for _, test := range []struct {
+		name       string
+		filledWith orgLookup
+		wantLookup bool
+	}{
+		{name: "failures past their retry time", filledWith: orgLookup{retryAt: now}, wantLookup: true},
+		{name: "failures not yet due for a retry", filledWith: orgLookup{retryAt: now.Add(time.Minute)}},
+		{name: "organizations that were read", filledWith: orgLookup{id: "org-other"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			analytics := startAgainst(t, &fakePostHog{})
+			defer analytics.Close()
+			analytics.now = func() time.Time { return now }
+			for i := range maxOrgs {
+				analytics.orgs[fmt.Sprintf("org-%d", i)] = test.filledWith
+			}
+			var lookups atomic.Int32
+			analytics.lookupOrgID = func(context.Context, string, string) (string, error) {
+				lookups.Add(1)
+				return "org-acme123", nil
+			}
+
+			analytics.orgID(t.Context(), "", "acme-corp")
+
+			if test.wantLookup {
+				waitForLookup(t, analytics, "acme-corp")
+			}
+			assert.Equal(t, test.wantLookup, lookups.Load() == 1)
+		})
+	}
+}

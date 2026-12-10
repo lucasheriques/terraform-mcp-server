@@ -148,8 +148,10 @@ func (a *Analytics) orgID(ctx context.Context, sessionID, orgName string) string
 	a.orgsMu.Lock()
 	defer a.orgsMu.Unlock()
 	lookup, seen := a.orgs[key]
-	retry := !lookup.retryAt.IsZero() && !a.now().Before(lookup.retryAt)
-	if seen && !retry || !seen && len(a.orgs) >= maxOrgs {
+	if !seen && len(a.orgs) >= maxOrgs {
+		a.dropFailuresDueForRetry()
+	}
+	if seen && !a.dueForRetry(lookup) || !seen && len(a.orgs) >= maxOrgs {
 		return lookup.id
 	}
 	select {
@@ -166,7 +168,20 @@ func (a *Analytics) orgID(ctx context.Context, sessionID, orgName string) string
 		a.readOrgIDInBackground(context.WithoutCancel(ctx), sessionID, orgName)
 	}()
 	return ""
+}
 
+func (a *Analytics) dueForRetry(lookup orgLookup) bool {
+	return !lookup.retryAt.IsZero() && !a.now().Before(lookup.retryAt)
+}
+
+// dropFailuresDueForRetry makes room in a full cache, so organizations that
+// could not be read don't keep new ones from getting an ID.
+func (a *Analytics) dropFailuresDueForRetry() {
+	for key, lookup := range a.orgs {
+		if a.dueForRetry(lookup) {
+			delete(a.orgs, key)
+		}
+	}
 }
 
 func (a *Analytics) readOrgIDInBackground(ctx context.Context, sessionID, orgName string) {
